@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Nómina">
+<meta name="theme-color" content="#14532d">
+<title>Nómina semanal</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>tailwind.config = {
+  darkMode: 'class',
+  theme: { extend: {
+    fontFamily: { display: ['"DIN Condensed"', '"Avenir Next Condensed"', '"Roboto Condensed"', '"Arial Narrow"', 'sans-serif'] },
+    colors: {
+      stone: { 50: '#FAFBF6', 100: '#F2F5EA', 200: '#E2E8D6', 300: '#C8D1B8', 400: '#98A58A', 500: '#66755B', 600: '#46553F', 700: '#2F3D2B', 800: '#1E2C1F', 900: '#13241A', 950: '#0B1510' },
+      green: { 50: '#E8F5EC', 100: '#C9E8D2', 200: '#9AD3AE', 300: '#62B882', 400: '#4CC27A', 500: '#1B8A4D', 600: '#0F7640', 700: '#0B6236', 800: '#084F2C', 900: '#063A21', 950: '#03230F' },
+      amber: { 50: '#FFF8DC', 100: '#FFEFA8', 200: '#FFE06B', 300: '#FFD13D', 400: '#FFC21A', 500: '#F0AA00', 600: '#C98700', 700: '#9A6700', 800: '#6F4A00', 900: '#4D3300', 950: '#2A1B00' },
+      sky: { 50: '#E7F2FF', 100: '#CCE3FF', 200: '#9CC8FA', 300: '#62A8F0', 400: '#2F89E3', 500: '#0F70D4', 600: '#0A5CB4', 700: '#0A4C95', 800: '#083E7A', 900: '#072F5C', 950: '#041C38' },
+      red: { 50: '#FFEDEA', 100: '#FFD6D0', 200: '#FFB0A5', 300: '#FF8272', 400: '#F0705F', 500: '#DC4130', 600: '#C1281A', 700: '#A31F13', 800: '#86190F', 900: '#65140D', 950: '#380906' },
+    },
+  } },
+};</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<script src="https://unpkg.com/lucide@1.77.0/dist/umd/lucide.min.js"></script>
+<style>
+  :root { --ink: #13241A; --ticket: #FBFBF4; }
+  html, body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; background: #F2F5EA; color: #13241A; }
+  html.dark body { background: #0B1510; color: #EEF3E4; }
+  h1, h2, h3, .font-display { font-family: "DIN Condensed", "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", sans-serif; letter-spacing: 0.01em; }
+  h3.text-lg { font-size: 1.5rem; line-height: 1.1; font-weight: 700; }
+  h3.text-xl { font-size: 1.6rem; line-height: 1.1; }
+  input, select, textarea { font-size: 16px; }
+  .safe-top { padding-top: max(env(safe-area-inset-top), 12px); }
+  .safe-bottom { padding-bottom: max(env(safe-area-inset-bottom), 10px); }
+  html, body { overflow-x: clip; }
+  .noscrollbar::-webkit-scrollbar { display: none; }
+  .noscrollbar { scrollbar-width: none; }
+
+  /* Etiqueta de costal: bordes de tinta y sombra dura, legibles bajo el sol */
+  .card { box-shadow: 0 4px 0 var(--ink); }
+  html.dark .card { box-shadow: 0 4px 0 #000; }
+  .btn3d { box-shadow: 0 4px 0 var(--ink); transition: transform .06s, box-shadow .06s; }
+  .btn3d-sm { box-shadow: 0 2px 0 var(--ink); transition: transform .06s, box-shadow .06s; }
+  html.dark .btn3d, html.dark .btn3d-sm { box-shadow: 0 4px 0 #000; }
+  html.dark .btn3d-sm { box-shadow: 0 2px 0 #000; }
+  .btn3d:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+  .btn3d-sm:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--ink); }
+
+  /* Tarjetas principales con surcos */
+  .hero { position: relative; overflow: hidden; box-shadow: 0 5px 0 var(--ink); }
+  html.dark .hero { box-shadow: 0 5px 0 #000; }
+  .hero-furrows { position: absolute; inset: 0; pointer-events: none; }
+  .furrows-light { background: repeating-linear-gradient(104deg, rgba(255,255,255,.09) 0 3px, transparent 3px 20px); }
+  .furrows-dark { background: repeating-linear-gradient(104deg, rgba(19,36,26,.10) 0 3px, transparent 3px 20px); }
+
+  /* Boleta de báscula */
+  .ticket-wrap { filter: drop-shadow(1.5px 0 0 var(--ink)) drop-shadow(-1.5px 0 0 var(--ink)) drop-shadow(0 -1.5px 0 var(--ink)) drop-shadow(0 1.5px 0 var(--ink)) drop-shadow(0 4px 0 var(--ink)); }
+  html.dark .ticket-wrap { filter: drop-shadow(1.5px 0 0 #000) drop-shadow(-1.5px 0 0 #000) drop-shadow(0 -1.5px 0 #000) drop-shadow(0 1.5px 0 #000) drop-shadow(0 4px 0 #000); }
+  .ticket { position: relative; background: var(--ticket); border-radius: 1.1rem 1.1rem 0 0; padding: 1rem 1rem .75rem; color: var(--ink); }
+  .ticket-edge { height: 10px; background: linear-gradient(135deg, var(--ticket) 25%, transparent 25%) -5px 0, linear-gradient(225deg, var(--ticket) 25%, transparent 25%) -5px 0; background-size: 10px 10px; }
+  .dash { border-top: 2px dashed rgba(19,36,26,.4); }
+  .stamp { display: inline-block; margin-right: 4px; transform: rotate(-8deg); border: 3px double currentColor; border-radius: 6px; padding: 1px 9px; font-family: "DIN Condensed", "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", sans-serif; font-weight: 800; font-size: 21px; letter-spacing: .08em; text-transform: uppercase; opacity: .92; animation: stamp .45s cubic-bezier(.2, 1.4, .4, 1) .2s both; }
+  .stamp-pos { color: #0B6236; }
+  .stamp-neg { color: #C1281A; }
+  @keyframes stamp { 0% { opacity: 0; transform: rotate(-16deg) scale(1.5); } 65% { opacity: 1; transform: rotate(-8deg) scale(.94); } 100% { opacity: .92; transform: rotate(-8deg) scale(1); } }
+
+  .sheet-up { animation: sheetUp .22s ease-out both; }
+  @keyframes sheetUp { from { transform: translateY(40px); opacity: .6; } to { transform: none; opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .stamp, .sheet-up { animation: none; } }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #FFC21A; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef, useMemo } = React;
+
+/* ================= Datos ================= */
+const KEY = 'nomina-semanal-v1';
+const KEY_PREV = 'nomina-semanal-v1-prev';
+const URL_APP = 'https://emiliorojasz-lab.github.io/nomina-empleados/';
+const EMPTY = { v: 1, empleados: [], semanas: {}, prestamos: [], abonos: [], meta: { creado: new Date().toISOString() } };
+const normalize = d => ({ ...EMPTY, ...d, empleados: d.empleados || [], semanas: d.semanas || {}, prestamos: d.prestamos || [], abonos: d.abonos || [], meta: { ...(d.meta || {}) } });
+function loadDB() {
+  try { const r = localStorage.getItem(KEY); if (r) return normalize(JSON.parse(r)); } catch (e) {
+    try { const p = localStorage.getItem(KEY_PREV); if (p) return normalize(JSON.parse(p)); } catch (e2) {}
+  }
+  return normalize({});
+}
+const MXN = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
+const NUM = new Intl.NumberFormat('es-MX', { maximumFractionDigits: 2 });
+const num = s => { const n = parseFloat(String(s ?? '').replace(/,/g, '')); return isNaN(n) ? 0 : n; };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const toDate = s => new Date(s + 'T00:00:00');
+const todayStr = () => ymd(new Date());
+/* La semana va de lunes a domingo; se identifica por su lunes. */
+const lunesDe = s => { const d = toDate(s); const w = (d.getDay() + 6) % 7; d.setDate(d.getDate() - w); return ymd(d); };
+const masDias = (s, n) => { const d = toDate(s); d.setDate(d.getDate() + n); return ymd(d); };
+const fCorta = s => toDate(s).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
+const fLarga = s => toDate(s).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
+const rangoSemana = l => `${fCorta(l)} – ${fLarga(masDias(l, 6))}`;
+
+/* Saldo de un préstamo = monto − abonos (de nómina y en efectivo) */
+function abonosDe(db, prestamoId) {
+  let t = 0;
+  Object.values(db.semanas).forEach(sem => Object.values(sem.renglones || {}).forEach(r => { t += num((r.abonos || {})[prestamoId]); }));
+  db.abonos.filter(a => a.prestamoId === prestamoId).forEach(a => { t += num(a.monto); });
+  return t;
+}
+const saldoDe = (db, p) => Math.max(0, num(p.monto) - abonosDe(db, p.id));
+function calcRenglon(emp, r) {
+  const sd = num(emp ? emp.sueldoDiario : 0);
+  const sueldo = num(r.dias) * sd;
+  const extras = num(r.horasExtra) * (sd / 8) * 2;
+  const percepciones = sueldo + extras + num(r.bono);
+  const prestamos = Object.values(r.abonos || {}).reduce((s, v) => s + num(v), 0);
+  const deducciones = prestamos + num(r.descuento);
+  return { sueldo, extras, percepciones, prestamos, deducciones, neto: percepciones - deducciones };
+}
+
+/* ================= Archivos ================= */
+async function saveFile(name, text, mime) {
+  const blob = new Blob([text], { type: mime });
+  try { const f = new File([blob], name, { type: mime }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: name }); return 'share'; } } catch (e) { if (e && e.name === 'AbortError') return 'cancel'; }
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); return 'download'; } catch (e) { return 'fail'; }
+}
+const csvCell = v => { const s = v === null || v === undefined ? '' : String(v); return /[",\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+const toCSV = rows => '\ufeff' + rows.map(r => r.map(csvCell).join(',')).join('\r\n');
+
+/* ================= Sincronización GitHub (Gist privado, misma clave que la bitácora) ================= */
+const SYNC_KEY = 'nomina-semanal-sync';
+const GIST_FILE = 'nomina-empleados.json';
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const loadSync = () => { try { return JSON.parse(localStorage.getItem(SYNC_KEY)) || null; } catch (e) { return null; } };
+const saveSync = c => { try { c ? localStorage.setItem(SYNC_KEY, JSON.stringify(c)) : localStorage.removeItem(SYNC_KEY); } catch (e) {} };
+async function gh(path, token, opts = {}) {
+  const r = await fetch('https://api.github.com' + path, { ...opts, cache: 'no-store', headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + token, ...(opts.body ? { 'Content-Type': 'application/json' } : {}) } });
+  if (!r.ok) { const e = new Error('GitHub ' + r.status); e.status = r.status; throw e; }
+  return r.status === 204 ? null : r.json();
+}
+const paquete = db => ({ app: 'NominaSemanal', version: 1, updatedAt: new Date().toISOString(), dispositivo: IOS ? 'iPhone' : 'Computadora', empleados: db.empleados, semanas: db.semanas, prestamos: db.prestamos, abonos: db.abonos });
+async function gistLeer(c) {
+  const g = await gh('/gists/' + c.gistId, c.token); const f = g.files && g.files[GIST_FILE]; if (!f) return null;
+  let t = f.content; if (f.truncated) t = await (await fetch(f.raw_url, { cache: 'no-store' })).text(); return JSON.parse(t);
+}
+async function gistEscribir(c, db) { const pk = paquete(db); await gh('/gists/' + c.gistId, c.token, { method: 'PATCH', body: JSON.stringify({ files: { [GIST_FILE]: { content: JSON.stringify(pk) } } }) }); return pk.updatedAt; }
+async function gistBuscarOCrear(token, db) {
+  for (let page = 1; page <= 5; page++) {
+    const list = await gh('/gists?per_page=100&page=' + page, token);
+    const g = list.find(x => x.files && x.files[GIST_FILE]); if (g) return { gistId: g.id, nuevo: false };
+    if (list.length < 100) break;
+  }
+  const pk = paquete(db);
+  const g = await gh('/gists', token, { method: 'POST', body: JSON.stringify({ description: 'Nómina semanal · sincronización (no borrar)', public: false, files: { [GIST_FILE]: { content: JSON.stringify(pk) } } }) });
+  return { gistId: g.id, nuevo: true, updatedAt: pk.updatedAt };
+}
+/* Une dos copias por id; los renglones de semana se unen por empleado. Lo local gana en empates. */
+function unirDB(local, remoto) {
+  const r = normalize(remoto), out = { ...local };
+  const borrados = new Set([...(local.meta.borrados || []), ...(r.meta.borrados || [])]);
+  ['empleados', 'prestamos', 'abonos'].forEach(c => {
+    const m = new Map(); r[c].forEach(x => m.set(x.id, x)); local[c].forEach(x => m.set(x.id, x));
+    out[c] = [...m.values()].filter(x => !borrados.has(x.id));
+  });
+  const semanas = { ...r.semanas };
+  Object.entries(local.semanas).forEach(([k, s]) => { const o = semanas[k] || {}; semanas[k] = { ...o, ...s, renglones: { ...(o.renglones || {}), ...(s.renglones || {}) } }; });
+  out.semanas = semanas;
+  out.meta = { ...local.meta, borrados: [...borrados] };
+  return out;
+}
+const vacia = d => !d.empleados.length && !d.prestamos.length;
+
+/* ================= UI base ================= */
+function Icon({ n, size = 22, className = '', stroke = 2 }) {
+  const node = window.lucide && window.lucide.icons && window.lucide.icons[n];
+  if (!node) return <span className={className} style={{ display: 'inline-block', width: size, height: size }} />;
+  return <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">{node.map(([t, a], i) => React.createElement(t, { ...a, key: i }))}</svg>;
+}
+const inputCls = 'w-full h-14 rounded-xl px-4 bg-white dark:bg-stone-800 border-[2.5px] border-stone-900 dark:border-stone-500 text-stone-900 dark:text-stone-50 font-semibold focus:outline-none focus:ring-4 focus:ring-amber-300/70';
+const smallIn = 'w-full h-12 rounded-lg px-3 bg-white dark:bg-stone-800 border-[2.5px] border-stone-900 dark:border-stone-500 font-bold text-right focus:outline-none focus:ring-4 focus:ring-amber-300/70';
+const cardCls = 'card rounded-[1.25rem] bg-white dark:bg-stone-900 border-[2.5px] border-stone-900 dark:border-stone-600';
+const btnBase = 'btn3d w-full h-14 rounded-xl border-[2.5px] text-lg font-extrabold flex items-center justify-center gap-2 disabled:opacity-40 ';
+const btnPrimary = btnBase + 'bg-green-800 text-white border-stone-900 dark:border-black';
+const btnSun = btnBase + 'bg-amber-400 text-stone-900 border-stone-900 dark:border-black';
+const btnGhost = btnBase + 'bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-50 border-stone-900 dark:border-stone-500 !text-base';
+const btnDanger = btnBase + 'bg-red-700 text-white border-stone-900 dark:border-black';
+const iconBtn = 'btn3d-sm h-11 w-11 shrink-0 rounded-lg bg-white dark:bg-stone-800 border-[2.5px] border-stone-900 dark:border-stone-500 flex items-center justify-center';
+const posTxt = 'text-green-800 dark:text-green-400';
+const negTxt = 'text-red-700 dark:text-red-400';
+function Field({ label, children }) { return <label className="block"><span className="block text-sm font-bold text-stone-700 dark:text-stone-300 mb-1.5 ml-1">{label}</span>{children}</label>; }
+function Sheet({ title, onClose, children }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-stone-950/60" onClick={onClose}>
+      <div className="sheet-up w-full max-w-md max-h-[92vh] overflow-y-auto rounded-t-[1.5rem] bg-stone-100 dark:bg-stone-900 border-t-[2.5px] border-x-[2.5px] border-stone-900 dark:border-stone-500 p-5 pt-3 safe-bottom" onClick={e => e.stopPropagation()}>
+        <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-stone-900/30 dark:bg-stone-500" />
+        <div className="flex items-center justify-between mb-4"><h3 className="text-xl font-bold pr-3">{title}</h3><button onClick={onClose} className={iconBtn} aria-label="Cerrar"><Icon n="X" /></button></div>
+        {children}
+      </div>
+    </div>
+  );
+}
+function Empty({ icon, text, children }) { return <div className={cardCls + ' p-6 text-center space-y-3'}><Icon n={icon} size={34} className="mx-auto opacity-70" /><p className="font-semibold">{text}</p>{children}</div>; }
+function Stepper({ value, onChange, min = 0, max = 7, step = 1 }) {
+  const v = num(value);
+  return (
+    <div className="flex items-center gap-2">
+      <button type="button" onClick={() => onChange(Math.max(min, v - step))} className={iconBtn} aria-label="Menos"><Icon n="Minus" /></button>
+      <span className="w-10 text-center font-display text-3xl font-bold">{NUM.format(v)}</span>
+      <button type="button" onClick={() => onChange(Math.min(max, v + step))} className={iconBtn} aria-label="Más"><Icon n="Plus" /></button>
+    </div>
+  );
+}
+
+/* ================= Semana (nómina) ================= */
+function Semana({ db, setDb, lunes, setLunes, recibo }) {
+  const sem = db.semanas[lunes];
+  const activos = db.empleados.filter(e => e.activo !== false);
+  const iniciar = () => setDb(d => {
+    const renglones = {};
+    d.empleados.filter(e => e.activo !== false).forEach(e => {
+      const abonos = {};
+      d.prestamos.filter(p => p.empId === e.id).forEach(p => { const s = saldoDe(d, p); if (s > 0) abonos[p.id] = Math.min(num(p.abonoSemanal), s); });
+      renglones[e.id] = { dias: num(e.diasSemana || 6), horasExtra: 0, bono: 0, descuento: 0, abonos, pagado: false, nota: '' };
+    });
+    return { ...d, semanas: { ...d.semanas, [lunes]: { creada: new Date().toISOString(), renglones } } };
+  });
+  const upd = (empId, patch) => setDb(d => {
+    const s = d.semanas[lunes]; const r = s.renglones[empId] || {};
+    return { ...d, semanas: { ...d.semanas, [lunes]: { ...s, renglones: { ...s.renglones, [empId]: { ...r, ...patch } } } } };
+  });
+  const agregarFaltantes = () => setDb(d => {
+    const s = d.semanas[lunes]; const ren = { ...s.renglones };
+    d.empleados.filter(e => e.activo !== false && !ren[e.id]).forEach(e => { ren[e.id] = { dias: num(e.diasSemana || 6), horasExtra: 0, bono: 0, descuento: 0, abonos: {}, pagado: false, nota: '' }; });
+    return { ...d, semanas: { ...d.semanas, [lunes]: { ...s, renglones: ren } } };
+  });
+  const filas = sem ? Object.entries(sem.renglones).map(([id, r]) => ({ emp: db.empleados.find(e => e.id === id), r, c: calcRenglon(db.empleados.find(e => e.id === id), r) })).filter(x => x.emp) : [];
+  const total = filas.reduce((s, f) => s + f.c.neto, 0);
+  const pagado = filas.filter(f => f.r.pagado).reduce((s, f) => s + f.c.neto, 0);
+  const faltan = sem ? activos.filter(e => !sem.renglones[e.id]).length : 0;
+  const exportar = () => saveFile(`Nomina_${lunes}.csv`, toCSV([['Semana', 'Empleado', 'Puesto', 'Sueldo diario', 'Días', 'Horas extra', 'Bono', 'Sueldo', 'Extras', 'Abono préstamos', 'Otros descuentos', 'Neto', 'Pagado', 'Nota'],
+    ...filas.map(f => [rangoSemana(lunes), f.emp.nombre, f.emp.puesto || '', num(f.emp.sueldoDiario), num(f.r.dias), num(f.r.horasExtra), num(f.r.bono), f.c.sueldo.toFixed(2), f.c.extras.toFixed(2), f.c.prestamos.toFixed(2), num(f.r.descuento).toFixed(2), f.c.neto.toFixed(2), f.r.pagado ? 'Sí' : 'No', f.r.nota || ''])]), 'text/csv');
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-2">
+        <button onClick={() => setLunes(masDias(lunes, -7))} className={iconBtn} aria-label="Semana anterior"><Icon n="ChevronLeft" /></button>
+        <div className="flex-1 text-center"><p className="text-xs font-bold uppercase tracking-wide opacity-70">{lunes === lunesDe(todayStr()) ? 'Esta semana' : 'Semana'}</p><p className="font-display text-2xl font-bold leading-tight">{rangoSemana(lunes)}</p></div>
+        <button onClick={() => setLunes(masDias(lunes, 7))} className={iconBtn} aria-label="Semana siguiente"><Icon n="ChevronRight" /></button>
+      </div>
+      {!db.empleados.length ? <Empty icon="Users" text="Primero da de alta a tus empleados en la pestaña Empleados." /> :
+        !sem ? (
+          <Empty icon="CalendarPlus" text="Esta semana aún no tiene nómina. Se llenará con los días normales de cada empleado y el abono semanal de sus préstamos.">
+            <button onClick={iniciar} className={btnSun}><Icon n="Play" /> Iniciar nómina de la semana</button>
+          </Empty>
+        ) : (
+          <>
+            <div className="hero rounded-[1.25rem] bg-green-800 text-white border-[2.5px] border-stone-900 p-5">
+              <div className="hero-furrows furrows-light" />
+              <p className="relative text-sm font-bold opacity-80">Total a pagar</p>
+              <p className="relative font-display text-5xl font-bold">{MXN.format(total)}</p>
+              <p className="relative font-semibold mt-1">{filas.length} empleados · pagado {MXN.format(pagado)} · falta {MXN.format(total - pagado)}</p>
+            </div>
+            {faltan > 0 && <button onClick={agregarFaltantes} className={btnGhost}><Icon n="UserPlus" /> Agregar {faltan} empleado(s) nuevo(s) a esta semana</button>}
+            {filas.map(({ emp, r, c }) => (
+              <div key={emp.id} className={cardCls + ' p-4 space-y-3 ' + (r.pagado ? 'opacity-80' : '')}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0"><h3 className="text-xl font-bold truncate">{emp.nombre}</h3><p className="text-sm font-semibold opacity-70">{emp.puesto || 'Empleado'} · {MXN.format(num(emp.sueldoDiario))}/día</p></div>
+                  <div className="text-right shrink-0"><p className="text-xs font-bold opacity-70">Neto</p><p className={'font-display text-3xl font-bold ' + (c.neto < 0 ? negTxt : '')}>{MXN.format(c.neto)}</p></div>
+                </div>
+                <div className="flex items-center justify-between"><span className="font-bold">Días trabajados</span><Stepper value={r.dias} onChange={v => upd(emp.id, { dias: v })} step={0.5} /></div>
+                <div className="grid grid-cols-3 gap-2">
+                  <Field label="Hrs extra"><input inputMode="decimal" className={smallIn} value={r.horasExtra || ''} placeholder="0" onChange={e => upd(emp.id, { horasExtra: e.target.value })} /></Field>
+                  <Field label="Bono $"><input inputMode="decimal" className={smallIn} value={r.bono || ''} placeholder="0" onChange={e => upd(emp.id, { bono: e.target.value })} /></Field>
+                  <Field label="Descuento $"><input inputMode="decimal" className={smallIn} value={r.descuento || ''} placeholder="0" onChange={e => upd(emp.id, { descuento: e.target.value })} /></Field>
+                </div>
+                {db.prestamos.filter(p => p.empId === emp.id && (saldoDe(db, p) > 0 || num((r.abonos || {})[p.id]) > 0)).map(p => (
+                  <div key={p.id} className="rounded-xl bg-amber-100 dark:bg-amber-950 border-2 border-amber-600 p-3 flex items-center gap-3">
+                    <div className="flex-1 min-w-0"><p className="font-bold text-sm">Abono a préstamo {p.nota ? `(${p.nota})` : ''}</p><p className="text-xs font-semibold opacity-80">Saldo después de abonos: {MXN.format(saldoDe(db, p))}</p></div>
+                    <input inputMode="decimal" className={smallIn + ' !w-28'} value={(r.abonos || {})[p.id] ?? ''} placeholder="0" onChange={e => upd(emp.id, { abonos: { ...(r.abonos || {}), [p.id]: e.target.value } })} />
+                  </div>
+                ))}
+                <div className="text-sm font-semibold space-y-0.5 border-t-2 border-dashed border-stone-900/30 pt-2">
+                  <div className="flex justify-between"><span>Sueldo ({NUM.format(num(r.dias))} días)</span><span>{MXN.format(c.sueldo)}</span></div>
+                  {c.extras > 0 && <div className="flex justify-between"><span>Horas extra (dobles)</span><span>{MXN.format(c.extras)}</span></div>}
+                  {num(r.bono) > 0 && <div className="flex justify-between"><span>Bono</span><span>{MXN.format(num(r.bono))}</span></div>}
+                  {c.prestamos > 0 && <div className={'flex justify-between ' + negTxt}><span>Abono préstamo</span><span>−{MXN.format(c.prestamos)}</span></div>}
+                  {num(r.descuento) > 0 && <div className={'flex justify-between ' + negTxt}><span>Descuento</span><span>−{MXN.format(num(r.descuento))}</span></div>}
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button onClick={() => upd(emp.id, { pagado: !r.pagado })} className={r.pagado ? btnPrimary : btnGhost}><Icon n={r.pagado ? 'CircleCheck' : 'Circle'} /> {r.pagado ? 'Pagado' : 'Marcar pagado'}</button>
+                  <button onClick={() => recibo(emp, r, c, lunes)} className={btnGhost}><Icon n="Share2" /> Recibo</button>
+                </div>
+              </div>
+            ))}
+            <button onClick={exportar} className={btnGhost}><Icon n="FileSpreadsheet" /> Exportar semana a Excel (.csv)</button>
+          </>
+        )}
+    </div>
+  );
+}
+
+/* ================= Empleados ================= */
+function EmpleadoSheet({ emp, onClose, onSave, onDelete }) {
+  const [f, setF] = useState(emp || { nombre: '', puesto: '', sueldoDiario: '', diasSemana: 6, tel: '', activo: true });
+  const [err, setErr] = useState('');
+  const set = (k, v) => setF(x => ({ ...x, [k]: v }));
+  const guardar = () => {
+    if (!f.nombre.trim()) return setErr('Escribe el nombre.');
+    if (num(f.sueldoDiario) <= 0) return setErr('Escribe el sueldo por día.');
+    onSave({ ...f, id: f.id || uid(), nombre: f.nombre.trim(), sueldoDiario: num(f.sueldoDiario), diasSemana: num(f.diasSemana) || 6, alta: f.alta || todayStr() });
+  };
+  return (
+    <Sheet title={emp ? 'Editar empleado' : 'Nuevo empleado'} onClose={onClose}>
+      <div className="space-y-3">
+        <Field label="Nombre"><input className={inputCls} value={f.nombre} onChange={e => set('nombre', e.target.value)} placeholder="Ej. Juan Pérez" /></Field>
+        <Field label="Puesto"><input className={inputCls} value={f.puesto} onChange={e => set('puesto', e.target.value)} placeholder="Ej. Regador, tractorista" /></Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Sueldo por día ($)"><input inputMode="decimal" className={inputCls} value={f.sueldoDiario} onChange={e => set('sueldoDiario', e.target.value)} placeholder="Ej. 400" /></Field>
+          <Field label="Días normales"><input inputMode="decimal" className={inputCls} value={f.diasSemana} onChange={e => set('diasSemana', e.target.value)} /></Field>
+        </div>
+        <Field label="Teléfono (opcional)"><input inputMode="tel" className={inputCls} value={f.tel} onChange={e => set('tel', e.target.value)} /></Field>
+        {emp && <button type="button" onClick={() => set('activo', f.activo === false)} className={btnGhost}><Icon n={f.activo === false ? 'UserCheck' : 'UserX'} /> {f.activo === false ? 'Reactivar empleado' : 'Dar de baja (ya no aparece en nómina)'}</button>}
+        {err && <p className={'font-bold ' + negTxt}>{err}</p>}
+        <button onClick={guardar} className={btnPrimary}><Icon n="Check" /> Guardar</button>
+        {emp && onDelete && <button onClick={onDelete} className={btnDanger}><Icon n="Trash2" /> Eliminar empleado</button>}
+      </div>
+    </Sheet>
+  );
+}
+function Empleados({ db, abrir }) {
+  const [verBajas, setVerBajas] = useState(false);
+  const lista = db.empleados.filter(e => verBajas || e.activo !== false).sort((a, b) => a.nombre.localeCompare(b.nombre));
+  return (
+    <div className="space-y-4">
+      <button onClick={() => abrir({ k: 'emp' })} className={btnSun}><Icon n="UserPlus" /> Nuevo empleado</button>
+      {!lista.length ? <Empty icon="Users" text="Aún no hay empleados." /> : lista.map(e => {
+        const deuda = db.prestamos.filter(p => p.empId === e.id).reduce((s, p) => s + saldoDe(db, p), 0);
+        return (
+          <button key={e.id} onClick={() => abrir({ k: 'emp', emp: e })} className={cardCls + ' w-full text-left p-4 flex items-center gap-3'}>
+            <div className="h-12 w-12 rounded-xl bg-green-100 dark:bg-green-950 flex items-center justify-center font-display text-2xl font-bold shrink-0">{e.nombre.slice(0, 1).toUpperCase()}</div>
+            <div className="flex-1 min-w-0"><p className="font-extrabold text-lg truncate">{e.nombre}{e.activo === false ? ' (baja)' : ''}</p><p className="text-sm font-semibold opacity-70">{e.puesto || 'Empleado'} · {MXN.format(num(e.sueldoDiario))}/día · {NUM.format(num(e.diasSemana || 6))} días</p></div>
+            {deuda > 0 && <div className="text-right shrink-0"><p className="text-xs font-bold opacity-70">Debe</p><p className={'font-extrabold ' + negTxt}>{MXN.format(deuda)}</p></div>}
+          </button>
+        );
+      })}
+      {db.empleados.some(e => e.activo === false) && <button onClick={() => setVerBajas(!verBajas)} className={btnGhost}>{verBajas ? 'Ocultar bajas' : 'Ver empleados dados de baja'}</button>}
+    </div>
+  );
+}
+
+/* ================= Préstamos ================= */
+function PrestamoSheet({ db, empId, onClose, onSave }) {
+  const [f, setF] = useState({ empId: empId || (db.empleados.find(e => e.activo !== false) || {}).id || '', fecha: todayStr(), monto: '', abonoSemanal: '', nota: '' });
+  const [err, setErr] = useState('');
+  const set = (k, v) => setF(x => ({ ...x, [k]: v }));
+  const semanas = num(f.monto) > 0 && num(f.abonoSemanal) > 0 ? Math.ceil(num(f.monto) / num(f.abonoSemanal)) : null;
+  return (
+    <Sheet title="Nuevo préstamo" onClose={onClose}>
+      <div className="space-y-3">
+        <Field label="Empleado"><select className={inputCls} value={f.empId} onChange={e => set('empId', e.target.value)}>{db.empleados.filter(e => e.activo !== false).map(e => <option key={e.id} value={e.id}>{e.nombre}</option>)}</select></Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Monto prestado ($)"><input inputMode="decimal" className={inputCls} value={f.monto} onChange={e => set('monto', e.target.value)} placeholder="Ej. 3000" /></Field>
+          <Field label="Abono por semana ($)"><input inputMode="decimal" className={inputCls} value={f.abonoSemanal} onChange={e => set('abonoSemanal', e.target.value)} placeholder="Ej. 300" /></Field>
+        </div>
+        {semanas && <p className={'font-bold ' + posTxt}>Se termina de pagar en {semanas} semana(s).</p>}
+        <Field label="Fecha"><input type="date" className={inputCls} value={f.fecha} onChange={e => set('fecha', e.target.value)} /></Field>
+        <Field label="Motivo (opcional)"><input className={inputCls} value={f.nota} onChange={e => set('nota', e.target.value)} placeholder="Ej. Doctor, escuela" /></Field>
+        {err && <p className={'font-bold ' + negTxt}>{err}</p>}
+        <button onClick={() => { if (!f.empId) return setErr('Elige al empleado.'); if (num(f.monto) <= 0) return setErr('Escribe el monto.'); if (num(f.abonoSemanal) <= 0) return setErr('Escribe el abono semanal.'); onSave({ ...f, id: uid(), monto: num(f.monto), abonoSemanal: num(f.abonoSemanal), nota: f.nota.trim() }); }} className={btnPrimary}><Icon n="Check" /> Guardar préstamo</button>
+        <p className="text-sm font-semibold opacity-80">El abono se descuenta solo en cada nómina semanal nueva. Puedes cambiarlo o dejarlo en 0 en la semana que quieras.</p>
+      </div>
+    </Sheet>
+  );
+}
+function AbonoSheet({ db, p, onClose, onSave }) {
+  const [monto, setMonto] = useState(''); const [fecha, setFecha] = useState(todayStr()); const [err, setErr] = useState('');
+  const emp = db.empleados.find(e => e.id === p.empId) || {};
+  const saldo = saldoDe(db, p);
+  return (
+    <Sheet title="Abono en efectivo" onClose={onClose}>
+      <div className="space-y-3">
+        <p className="font-semibold">{emp.nombre} · saldo {MXN.format(saldo)}</p>
+        <Field label="Monto ($)"><input inputMode="decimal" className={inputCls} value={monto} onChange={e => setMonto(e.target.value)} /></Field>
+        <Field label="Fecha"><input type="date" className={inputCls} value={fecha} onChange={e => setFecha(e.target.value)} /></Field>
+        {err && <p className={'font-bold ' + negTxt}>{err}</p>}
+        <button onClick={() => { if (num(monto) <= 0) return setErr('Escribe el monto.'); if (num(monto) > saldo + 0.001) return setErr('El abono es mayor que el saldo.'); onSave({ id: uid(), prestamoId: p.id, empId: p.empId, fecha, monto: num(monto) }); }} className={btnPrimary}><Icon n="Check" /> Registrar abono</button>
+        <p className="text-sm font-semibold opacity-80">Usa esto solo para pagos fuera de la nómina. Los abonos de la nómina se registran solos.</p>
+      </div>
+    </Sheet>
+  );
+}
+function Prestamos({ db, abrir, borrarAbono }) {
+  const [verPagados, setVerPagados] = useState(false);
+  const lista = db.prestamos.map(p => ({ p, emp: db.empleados.find(e => e.id === p.empId), saldo: saldoDe(db, p) })).filter(x => x.emp && (verPagados || x.saldo > 0)).sort((a, b) => b.p.fecha.localeCompare(a.p.fecha));
+  const totalDeuda = db.prestamos.reduce((s, p) => s + saldoDe(db, p), 0);
+  const historial = p => {
+    const h = [];
+    Object.entries(db.semanas).forEach(([l, s]) => { const r = (s.renglones || {})[p.empId]; const m = r && num((r.abonos || {})[p.id]); if (m > 0) h.push({ f: l, t: `Nómina semana ${rangoSemana(l)}`, m }); });
+    db.abonos.filter(a => a.prestamoId === p.id).forEach(a => h.push({ f: a.fecha, t: 'Abono en efectivo', m: num(a.monto), id: a.id }));
+    return h.sort((a, b) => b.f.localeCompare(a.f));
+  };
+  return (
+    <div className="space-y-4">
+      <div className="hero rounded-[1.25rem] bg-amber-400 text-stone-900 border-[2.5px] border-stone-900 p-5"><div className="hero-furrows furrows-dark" /><p className="relative text-sm font-bold opacity-80">Te deben en total</p><p className="relative font-display text-5xl font-bold">{MXN.format(totalDeuda)}</p></div>
+      <button onClick={() => abrir({ k: 'prest' })} disabled={!db.empleados.length} className={btnPrimary}><Icon n="HandCoins" /> Nuevo préstamo</button>
+      {!lista.length ? <Empty icon="HandCoins" text={db.prestamos.length ? 'No hay préstamos con saldo pendiente.' : 'Aún no hay préstamos.'} /> : lista.map(({ p, emp, saldo }) => {
+        const pagadoPct = Math.min(100, 100 * (num(p.monto) - saldo) / num(p.monto));
+        return (
+          <details key={p.id} className={cardCls + ' p-4'}>
+            <summary className="list-none cursor-pointer">
+              <div className="flex items-start justify-between gap-2"><div className="min-w-0"><p className="font-extrabold text-lg truncate">{emp.nombre}</p><p className="text-sm font-semibold opacity-70">{fLarga(p.fecha)} · {MXN.format(num(p.monto))}{p.nota ? ' · ' + p.nota : ''}</p></div>
+                <div className="text-right shrink-0"><p className="text-xs font-bold opacity-70">Saldo</p><p className={'font-display text-3xl font-bold ' + (saldo > 0 ? negTxt : posTxt)}>{saldo > 0 ? MXN.format(saldo) : 'Pagado'}</p></div></div>
+              <div className="mt-3 h-3 rounded-full bg-stone-200 dark:bg-stone-700 overflow-hidden border-2 border-stone-900"><div className="h-full bg-green-700" style={{ width: pagadoPct + '%' }} /></div>
+              <p className="text-sm font-semibold mt-1 opacity-80">Abono semanal {MXN.format(num(p.abonoSemanal))}{saldo > 0 ? ` · faltan ≈ ${Math.ceil(saldo / Math.max(1, num(p.abonoSemanal)))} semana(s)` : ''} · toca para ver abonos</p>
+            </summary>
+            <div className="mt-3 space-y-2">
+              {historial(p).map((h, i) => <div key={i} className="flex items-center justify-between gap-2 text-sm font-semibold border-b border-stone-900/15 pb-1"><span>{fCorta(h.f)} · {h.t}</span><span className="flex items-center gap-2">{MXN.format(h.m)}{h.id && <button onClick={() => borrarAbono(h.id)} className="underline text-xs">quitar</button>}</span></div>)}
+              {!historial(p).length && <p className="text-sm font-semibold opacity-70">Sin abonos todavía.</p>}
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                {saldo > 0 && <button onClick={() => abrir({ k: 'abono', p })} className={btnGhost}>Abono en efectivo</button>}
+                <button onClick={() => abrir({ k: 'editPrest', p })} className={btnGhost}>Cambiar abono</button>
+              </div>
+            </div>
+          </details>
+        );
+      })}
+      {db.prestamos.some(p => saldoDe(db, p) <= 0) && <button onClick={() => setVerPagados(!verPagados)} className={btnGhost}>{verPagados ? 'Ocultar préstamos pagados' : 'Ver préstamos ya pagados'}</button>}
+    </div>
+  );
+}
+function EditPrestSheet({ p, onClose, onSave, onDelete }) {
+  const [abono, setAbono] = useState(p.abonoSemanal); const [nota, setNota] = useState(p.nota || '');
+  return (
+    <Sheet title="Editar préstamo" onClose={onClose}>
+      <div className="space-y-3">
+        <Field label="Abono por semana ($)"><input inputMode="decimal" className={inputCls} value={abono} onChange={e => setAbono(e.target.value)} /></Field>
+        <Field label="Motivo"><input className={inputCls} value={nota} onChange={e => setNota(e.target.value)} /></Field>
+        <button onClick={() => onSave({ ...p, abonoSemanal: num(abono), nota: nota.trim() })} className={btnPrimary}><Icon n="Check" /> Guardar</button>
+        <p className="text-sm font-semibold opacity-80">El nuevo abono aplica en las semanas que inicies de aquí en adelante.</p>
+        <button onClick={onDelete} className={btnDanger}><Icon n="Trash2" /> Eliminar préstamo</button>
+      </div>
+    </Sheet>
+  );
+}
+
+/* ================= Más: sincronización y respaldo ================= */
+function Mas({ db, setDb, sync, nube, conectar, desconectar, sincronizar, ask }) {
+  const [tok, setTok] = useState(''); const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('');
+  const fileRef = useRef(null);
+  const doConectar = async () => {
+    if (!tok.trim()) return setMsg('Pega la clave de GitHub.');
+    setBusy(true); setMsg('Conectando…');
+    try { const l = await conectar(tok); setTok(''); setMsg('Conectado como ' + l + '.'); }
+    catch (e) { setMsg(e.status === 401 ? 'La clave no es válida.' : e.status === 403 || e.status === 404 ? 'La clave no tiene permiso para Gists (lectura y escritura).' : 'No se pudo conectar. Revisa tu señal.'); }
+    setBusy(false);
+  };
+  const exportar = async () => { const r = await saveFile(`Nomina_respaldo_${todayStr()}.json`, JSON.stringify(paquete(db), null, 2), 'application/json'); setMsg(r === 'cancel' ? 'Cancelado.' : 'Respaldo listo.'); };
+  const exportarPrest = () => saveFile(`Prestamos_${todayStr()}.csv`, toCSV([['Empleado', 'Fecha', 'Monto', 'Abono semanal', 'Abonado', 'Saldo', 'Motivo'], ...db.prestamos.map(p => { const e = db.empleados.find(x => x.id === p.empId) || {}; const ab = abonosDe(db, p.id); return [e.nombre || '', p.fecha, num(p.monto).toFixed(2), num(p.abonoSemanal).toFixed(2), ab.toFixed(2), saldoDe(db, p).toFixed(2), p.nota || '']; })]), 'text/csv');
+  const onFile = async e => {
+    const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+    try { const d = JSON.parse(await f.text()); if (!Array.isArray(d.empleados)) throw 0; ask({ title: 'Restaurar respaldo', text: `Se reemplazarán los datos de este aparato por el respaldo (${d.empleados.length} empleados, ${(d.prestamos || []).length} préstamos).`, yes: 'Restaurar', onYes: () => setDb(x => ({ ...normalize(d), meta: x.meta })) }); }
+    catch (err) { setMsg('Ese archivo no es un respaldo válido de la nómina.'); }
+  };
+  return (
+    <div className="space-y-4">
+      <div className={cardCls + ' p-5 space-y-3'}>
+        <div className="flex items-center gap-2"><Icon n="RefreshCw" className={posTxt} /><h3 className="font-extrabold text-lg">Sincronización automática</h3></div>
+        {sync ? (<>
+          <p className="font-semibold">Conectado a GitHub como <b>{sync.login}</b>. Cada cambio se sube solo y los demás aparatos lo bajan al abrir la app.</p>
+          <p className={'font-bold ' + (nube.st === 'ok' ? posTxt : negTxt)}>{nube.st === 'ok' ? 'Al día' + (nube.at ? ' · ' + nube.at.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }) : '') : nube.st === 'subiendo' ? 'Subiendo cambios…' : nube.st === 'conectando' ? 'Revisando la nube…' : nube.st === 'offline' ? 'Sin señal: se subirá cuando vuelva.' : (nube.msg || 'No se pudo sincronizar.')}</p>
+          <button onClick={sincronizar} className={btnPrimary}><Icon n="RefreshCw" /> Sincronizar ahora</button>
+          <button onClick={desconectar} className={btnGhost}>Desconectar este aparato</button>
+        </>) : (<>
+          <p className="text-sm font-semibold opacity-80">Pega la misma clave de GitHub que usas en la Bitácora Agrícola. Hazlo una vez en cada aparato.</p>
+          <input type="password" value={tok} onChange={e => setTok(e.target.value)} placeholder="Pega aquí tu clave de GitHub" autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} className={inputCls} />
+          <button disabled={busy} onClick={doConectar} className={btnPrimary}><Icon n="Link" /> Conectar</button>
+          <details className="text-sm font-semibold opacity-90"><summary className="font-bold cursor-pointer">¿Cómo obtengo la clave?</summary>
+            <ol className="list-decimal pl-5 mt-2 space-y-1"><li>Entra a <a className="underline font-bold" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com › Fine-grained tokens</a>.</li><li>Nombre “Bitácora”, la expiración más larga.</li><li>Account permissions › <b>Gists</b> › <b>Read and write</b>.</li><li>Generate token, cópiala y pégala aquí.</li></ol>
+          </details>
+        </>)}
+      </div>
+      <div className={cardCls + ' p-5 space-y-3'}>
+        <div className="flex items-center gap-2"><Icon n="Cloud" className={posTxt} /><h3 className="font-extrabold text-lg">Respaldo y Excel</h3></div>
+        <button onClick={exportar} className={btnGhost}><Icon n="Share2" /> Guardar respaldo (.json)</button>
+        <button onClick={() => fileRef.current && fileRef.current.click()} className={btnGhost}><Icon n="Upload" /> Cargar respaldo</button>
+        <input ref={fileRef} type="file" accept=".json,application/json" className="hidden" onChange={onFile} />
+        <button onClick={exportarPrest} className={btnGhost}><Icon n="FileSpreadsheet" /> Préstamos y saldos (.csv)</button>
+      </div>
+      {msg && <p className={'font-bold px-1 ' + posTxt}>{msg}</p>}
+      <p className="text-xs font-semibold opacity-60 px-1">Horas extra se pagan dobles: sueldo diario ÷ 8 × 2 por hora.</p>
+    </div>
+  );
+}
+
+/* ================= App ================= */
+function App() {
+  const [db, setDb] = useState(loadDB);
+  const [tab, setTab] = useState('semana');
+  const [lunes, setLunes] = useState(lunesDe(todayStr()));
+  const [modal, setModal] = useState(null);
+  const [savedAt, setSavedAt] = useState(null);
+  const [storageOk, setStorageOk] = useState(true);
+  const [dark, setDark] = useState(() => { try { return localStorage.getItem('nomina-theme') === 'dark'; } catch (e) { return false; } });
+  const listo = useRef(false);
+  useEffect(() => {
+    let ok = false;
+    try { const prev = localStorage.getItem(KEY); if (prev) localStorage.setItem(KEY_PREV, prev); localStorage.setItem(KEY, JSON.stringify(db)); ok = true; } catch (e) {}
+    setStorageOk(ok); if (ok) setSavedAt(new Date());
+  }, [db]);
+  useEffect(() => { document.documentElement.classList.toggle('dark', dark); try { localStorage.setItem('nomina-theme', dark ? 'dark' : 'light'); } catch (e) {} }, [dark]);
+
+  /* --- sincronización --- */
+  const [sync, setSyncState] = useState(loadSync);
+  const [nube, setNube] = useState({ st: loadSync() ? 'conectando' : 'off', at: null, msg: '' });
+  const dbRef = useRef(db); dbRef.current = db;
+  const syncRef = useRef(sync); syncRef.current = sync;
+  const deNube = useRef(false); const timer = useRef(null);
+  const setSync = c => { saveSync(c); syncRef.current = c; setSyncState(c); };
+  const fallo = e => setNube({ st: e.status === 401 || e.status === 403 ? 'error' : 'offline', at: null, msg: e.status === 401 ? 'La clave de GitHub ya no es válida.' : '' });
+  const subir = async () => {
+    const c = syncRef.current; if (!c) return;
+    setNube(n => ({ ...n, st: 'subiendo' }));
+    try {
+      const rem = await gistLeer(c);
+      if (rem && rem.updatedAt !== c.lastRemoteAt) { const u = unirDB(dbRef.current, rem); dbRef.current = u; deNube.current = true; setDb(u); }
+      const at = await gistEscribir(c, dbRef.current);
+      setSync({ ...syncRef.current, pending: false, lastRemoteAt: at }); setNube({ st: 'ok', at: new Date(), msg: '' });
+    } catch (e) { setSync({ ...syncRef.current, pending: true }); fallo(e); }
+  };
+  const bajar = async () => {
+    const c = syncRef.current; if (!c) return;
+    try {
+      const rem = await gistLeer(c);
+      if (!rem) return subir();
+      if (rem.updatedAt === c.lastRemoteAt) { if (c.pending) return subir(); setNube({ st: 'ok', at: new Date(), msg: '' }); return; }
+      if (c.pending) setDb(d => unirDB(d, rem));
+      else { deNube.current = true; setDb(d => ({ ...normalize(rem), meta: { ...d.meta, borrados: (rem.meta || {}).borrados || d.meta.borrados } })); setSync({ ...syncRef.current, lastRemoteAt: rem.updatedAt, pending: false }); }
+      setNube({ st: 'ok', at: new Date(), msg: '' });
+    } catch (e) { fallo(e); }
+  };
+  const conectar = async token => {
+    token = token.trim();
+    const u = await gh('/user', token);
+    const r = await gistBuscarOCrear(token, dbRef.current);
+    const c = { token, gistId: r.gistId, login: u.login, pending: false, lastRemoteAt: r.updatedAt || null };
+    if (!r.nuevo) {
+      const rem = await gistLeer(c);
+      if (rem) {
+        if (vacia(dbRef.current)) { deNube.current = true; setDb(d => ({ ...normalize(rem), meta: d.meta })); c.lastRemoteAt = rem.updatedAt; }
+        else { setSync({ ...c, pending: true }); setDb(d => unirDB(d, rem)); setNube({ st: 'subiendo', at: null, msg: '' }); return u.login; }
+      }
+    }
+    setSync(c); setNube({ st: 'ok', at: new Date(), msg: '' }); return u.login;
+  };
+  const desconectar = () => { setSync(null); setNube({ st: 'off', at: null, msg: '' }); };
+  useEffect(() => {
+    if (!listo.current) { listo.current = true; if (syncRef.current) bajar(); return; }
+    if (!syncRef.current) return;
+    if (deNube.current) { deNube.current = false; return; }
+    setSync({ ...syncRef.current, pending: true });
+    clearTimeout(timer.current); timer.current = setTimeout(subir, 2500);
+  }, [db]);
+  useEffect(() => {
+    const vis = () => { if (document.visibilityState === 'visible') bajar(); };
+    document.addEventListener('visibilitychange', vis); window.addEventListener('online', bajar);
+    const iv = setInterval(() => { if (document.visibilityState === 'visible') bajar(); }, 60000);
+    return () => { document.removeEventListener('visibilitychange', vis); window.removeEventListener('online', bajar); clearInterval(iv); };
+  }, []);
+
+  /* --- acciones --- */
+  const ask = c => setModal({ k: 'confirm', ...c });
+  const marcarBorrado = (d, id) => ({ ...d, meta: { ...d.meta, borrados: [...(d.meta.borrados || []), id] } });
+  const guardarEmp = e => { setDb(d => ({ ...d, empleados: d.empleados.some(x => x.id === e.id) ? d.empleados.map(x => x.id === e.id ? e : x) : [...d.empleados, e] })); setModal(null); };
+  const borrarEmp = e => ask({ title: '¿Eliminar empleado?', text: `Se eliminará a ${e.nombre}, sus préstamos y sus renglones de nómina. Si solo dejó de trabajar, mejor dalo de baja.`, yes: 'Sí, eliminar', onYes: () => setDb(d => {
+    const prest = d.prestamos.filter(p => p.empId === e.id).map(p => p.id);
+    let n = { ...d, empleados: d.empleados.filter(x => x.id !== e.id), prestamos: d.prestamos.filter(p => p.empId !== e.id), abonos: d.abonos.filter(a => a.empId !== e.id) };
+    n = [e.id, ...prest].reduce(marcarBorrado, n); return n;
+  }) });
+  const recibo = async (emp, r, c, l) => {
+    const lineas = [`RECIBO DE NÓMINA`, `Semana: ${rangoSemana(l)}`, `Empleado: ${emp.nombre}`, ``, `Días trabajados: ${NUM.format(num(r.dias))} × ${MXN.format(num(emp.sueldoDiario))} = ${MXN.format(c.sueldo)}`];
+    if (c.extras > 0) lineas.push(`Horas extra: ${NUM.format(num(r.horasExtra))} = ${MXN.format(c.extras)}`);
+    if (num(r.bono) > 0) lineas.push(`Bono: ${MXN.format(num(r.bono))}`);
+    if (c.prestamos > 0) { lineas.push(`Abono a préstamo: −${MXN.format(c.prestamos)}`); const sal = db.prestamos.filter(p => p.empId === emp.id).reduce((s, p) => s + saldoDe(db, p), 0); lineas.push(`Saldo pendiente: ${MXN.format(sal)}`); }
+    if (num(r.descuento) > 0) lineas.push(`Descuento: −${MXN.format(num(r.descuento))}`);
+    lineas.push(``, `TOTAL A PAGAR: ${MXN.format(c.neto)}`);
+    const txt = lineas.join('\n');
+    try { if (navigator.share) { await navigator.share({ text: txt }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(txt); alert('Recibo copiado. Pégalo en WhatsApp.'); } catch (e) { setModal({ k: 'texto', txt }); }
+  };
+  const tabs = [['semana', 'Nómina', 'CalendarDays'], ['empleados', 'Empleados', 'Users'], ['prestamos', 'Préstamos', 'HandCoins'], ['mas', 'Más', 'Ellipsis']];
+  const titulos = { semana: 'Nómina semanal', empleados: 'Empleados', prestamos: 'Préstamos', mas: 'Sincronizar y respaldo' };
+  return (
+    <div className="min-h-screen pb-28">
+      <header className="safe-top px-4 pb-3 bg-stone-100/95 dark:bg-stone-950/95 border-b-[2.5px] border-stone-900 dark:border-stone-700 sticky top-0 z-30 backdrop-blur">
+        <div className="flex items-center gap-3 max-w-md mx-auto">
+          <div className="h-11 w-11 rounded-xl bg-amber-400 border-[2.5px] border-stone-900 flex items-center justify-center text-stone-900"><Icon n="Wallet" /></div>
+          <h1 className="flex-1 text-3xl font-bold leading-none">{titulos[tab]}</h1>
+          <button onClick={() => setDark(!dark)} className={iconBtn} aria-label="Cambiar tema"><Icon n={dark ? 'Sun' : 'Moon'} size={20} /></button>
+        </div>
+        <p className={'max-w-md mx-auto mt-2 text-xs font-bold flex items-center gap-1.5 ' + (storageOk ? posTxt : negTxt)}>
+          <Icon n={storageOk ? 'CircleCheck' : 'CircleAlert'} size={14} stroke={2.6} />
+          {storageOk ? (savedAt ? `Guardado en este ${IOS ? 'iPhone' : 'equipo'} · ${savedAt.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}` : 'Guardando…') : 'No se pudo guardar en este navegador'}
+          {sync ? ' · Nube: ' + (nube.st === 'ok' ? 'al día' : nube.st === 'subiendo' ? 'subiendo…' : nube.st === 'conectando' ? 'revisando…' : nube.st === 'offline' ? 'pendiente (sin señal)' : 'revisar conexión') : ' · Sin sincronizar'}
+        </p>
+      </header>
+      <main className="px-4 pt-4 max-w-md mx-auto">
+        {tab === 'semana' && <Semana db={db} setDb={setDb} lunes={lunes} setLunes={setLunes} recibo={recibo} />}
+        {tab === 'empleados' && <Empleados db={db} abrir={setModal} />}
+        {tab === 'prestamos' && <Prestamos db={db} abrir={setModal} borrarAbono={id => ask({ title: '¿Quitar abono?', text: 'El saldo del préstamo subirá de nuevo.', yes: 'Quitar', onYes: () => setDb(d => marcarBorrado({ ...d, abonos: d.abonos.filter(a => a.id !== id) }, id)) })} />}
+        {tab === 'mas' && <Mas db={db} setDb={setDb} sync={sync} nube={nube} conectar={conectar} desconectar={desconectar} sincronizar={() => (syncRef.current && syncRef.current.pending) ? subir() : bajar()} ask={ask} />}
+      </main>
+      <nav className="fixed bottom-0 inset-x-0 z-40 bg-stone-100 dark:bg-stone-950 border-t-[2.5px] border-stone-900 dark:border-stone-700 safe-bottom">
+        <div className="max-w-md mx-auto grid grid-cols-4 gap-1 px-2 pt-2">
+          {tabs.map(([k, l, ic]) => <button key={k} onClick={() => { setTab(k); window.scrollTo(0, 0); }} className={'h-14 rounded-xl flex flex-col items-center justify-center gap-0.5 text-xs font-extrabold ' + (tab === k ? 'bg-amber-400 text-stone-900 border-[2.5px] border-stone-900' : 'text-stone-700 dark:text-stone-300')}><Icon n={ic} size={22} />{l}</button>)}
+        </div>
+      </nav>
+      {modal && modal.k === 'emp' && <EmpleadoSheet emp={modal.emp} onClose={() => setModal(null)} onSave={guardarEmp} onDelete={modal.emp ? () => borrarEmp(modal.emp) : null} />}
+      {modal && modal.k === 'prest' && <PrestamoSheet db={db} onClose={() => setModal(null)} onSave={p => { setDb(d => ({ ...d, prestamos: [...d.prestamos, p] })); setModal(null); }} />}
+      {modal && modal.k === 'abono' && <AbonoSheet db={db} p={modal.p} onClose={() => setModal(null)} onSave={a => { setDb(d => ({ ...d, abonos: [...d.abonos, a] })); setModal(null); }} />}
+      {modal && modal.k === 'editPrest' && <EditPrestSheet p={modal.p} onClose={() => setModal(null)} onSave={p => { setDb(d => ({ ...d, prestamos: d.prestamos.map(x => x.id === p.id ? p : x) })); setModal(null); }} onDelete={() => ask({ title: '¿Eliminar préstamo?', text: 'Se borra el préstamo y sus abonos en efectivo. Los abonos ya descontados en nóminas pasadas quedan en esas semanas.', yes: 'Sí, eliminar', onYes: () => setDb(d => marcarBorrado({ ...d, prestamos: d.prestamos.filter(x => x.id !== modal.p.id), abonos: d.abonos.filter(a => a.prestamoId !== modal.p.id) }, modal.p.id)) })} />}
+      {modal && modal.k === 'texto' && <Sheet title="Recibo" onClose={() => setModal(null)}><textarea readOnly className={inputCls + ' h-72 py-3'} value={modal.txt} /></Sheet>}
+      {modal && modal.k === 'confirm' && <Sheet title={modal.title} onClose={() => setModal(null)}><p className="font-semibold mb-4">{modal.text}</p><div className="space-y-3"><button onClick={() => { modal.onYes(); setModal(null); }} className={btnDanger}>{modal.yes}</button><button onClick={() => setModal(null)} className={btnGhost}>Cancelar</button></div></Sheet>}
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+
+</script>
+</body>
+</html>
